@@ -304,9 +304,15 @@ class ElectionService:
             httpx.HTTPStatusError: For API-level errors.
             RuntimeError: For client configuration errors.
         """
+        # Sanitize user-provided values before logging to avoid log injection
+        safe_roles = None
+        if roles is not None:
+            # Convert each role to a string and escape CR/LF characters
+            safe_roles = [str(r).replace('\n', '\\n').replace('\r', '\\r') for r in roles]
+        safe_include_offices = bool(include_offices)
         logger.info(
             "Fetching representatives.",
-            extra={"roles": roles, "include_offices": include_offices},
+            extra={"roles": safe_roles, "include_offices": safe_include_offices},
         )
         raw = await self._client.get_representatives(
             address, roles, include_offices
