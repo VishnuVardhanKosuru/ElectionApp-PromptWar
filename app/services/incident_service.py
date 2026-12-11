@@ -19,6 +19,35 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+
+def _strip_tags(s: Optional[str]) -> Optional[str]:
+    """Remove angle-bracketed tags from the input string in linear time.
+
+    This avoids regex backtracking vulnerabilities by scanning for '<' and
+    skipping up to the next '>' if present. If no closing '>' is found the
+    '<' is treated as a literal character.
+    """
+    if s is None:
+        return None
+    out: list[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i] == '<':
+            j = s.find('>', i + 1)
+            if j == -1:
+                # No closing '>', keep the '<' as literal
+                out.append(s[i])
+                i += 1
+            else:
+                # Skip the tag including the closing '>'
+                i = j + 1
+        else:
+            out.append(s[i])
+            i += 1
+    return ''.join(out)
+
+
 from app.models.schemas import (
     IncidentReportRequest,
     IncidentReportResponse,
@@ -116,19 +145,19 @@ class IncidentService:
         received_at = datetime.now(timezone.utc).isoformat()
 
         sanitized_name = (
-            re.sub(r"<[^>]*>", "", request.reporter_name) if request.reporter_name else None
+            _strip_tags(request.reporter_name)
         )
         sanitized_contact = (
-            re.sub(r"<[^>]*>", "", request.reporter_contact) if request.reporter_contact else None
+            _strip_tags(request.reporter_contact)
         )
 
         record: dict[str, Any] = {
             "incident_id": incident_id,
             "received_at": received_at,
-            "location": re.sub(r"<[^>]*>", "", request.location),
+            "location": _strip_tags(request.location),
             "incident_type": request.incident_type.value,
             "severity": request.severity.value,
-            "description": re.sub(r"<[^>]*>", "", request.description),
+            "description": _strip_tags(request.description),
             "reporter_name": sanitized_name,
             "reporter_contact": sanitized_contact,
             "status": "received",
@@ -158,7 +187,7 @@ class IncidentService:
                 "incident_id": incident_id,
                 "incident_type": request.incident_type.value,
                 "severity": request.severity.value,
-                "location": request.location,
+                "location": record["location"],
                 "received_at": received_at,
                 "persisted_to": (
                     "firestore" if saved_to_firestore else "memory"

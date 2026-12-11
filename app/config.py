@@ -131,11 +131,7 @@ class Settings(BaseSettings):
         if value:
             self.civic_api_key = value
             logger.info(
-                "CIVIC_API_KEY resolved via Google Secret Manager.",
-                extra={
-                    "secret": self.secret_name,
-                    "project": self.gcp_project,
-                },
+                "CIVIC_API_KEY resolved via Google Secret Manager."
             )
         elif not self.civic_api_key.strip():
             logger.error(

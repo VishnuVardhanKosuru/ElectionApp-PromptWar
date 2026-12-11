@@ -18,7 +18,9 @@ structured HTTP errors with machine-readable codes.
 import hashlib
 import logging
 import random
+import secrets
 import time
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -509,7 +511,7 @@ def _infer_ada_compliance(location_name: str, notes: str) -> bool:
     if any(kw in combined for kw in ada_keywords):
         return True
     # Fallback: deterministic pseudo-random based on name hash
-    return int(hashlib.md5(location_name.encode()).hexdigest(), 16) % 3 != 0
+    return int(hashlib.sha256(location_name.encode()).hexdigest(), 16) % 3 != 0
 
 
 def _mock_wait_minutes(location_name: str) -> int:
@@ -524,10 +526,10 @@ def _mock_wait_minutes(location_name: str) -> int:
     hour = datetime.now(timezone.utc).hour
     # Peak hours: 7-9 AM and 5-7 PM
     is_peak = (7 <= hour <= 9) or (17 <= hour <= 19)
-    base = int(hashlib.md5(location_name.encode()).hexdigest(), 16) % 30
+    base = int(hashlib.sha256(location_name.encode()).hexdigest(), 16) % 30
     return base + (
-        random.randint(15, 30) if is_peak else random.randint(0, 10)
-    )  # noqa: S311
+        (secrets.randbelow(16) + 15) if is_peak else secrets.randbelow(11)
+    )
 
 
 @router.get(
@@ -570,11 +572,14 @@ async def get_polling_locations(
         HTTPException 502: Upstream server error.
         HTTPException 504: Upstream timeout.
     """
+    # Sanitize client IP to avoid log injection via control characters
+    client_ip = str(request.client.host) if (request.client and getattr(request.client, "host", None)) else "unknown"
+    client_ip = client_ip.replace("\n", "").replace("\r", "").replace("\t", "")
     logger.info(
         "get_polling_locations called.",
         extra={
             "accessible_only": accessible_only,
-            "client_ip": request.client.host if request.client else "unknown",
+            "client_ip": client_ip,
         },
     )
     start = time.monotonic()
@@ -687,9 +692,9 @@ async def report_incident(
     logger.info(
         "report_incident called.",
         extra={
-            "incident_type": body.incident_type.value,
-            "severity": body.severity.value,
-            "client_ip": request.client.host if request.client else "unknown",
+            "incident_type": re.sub(r'[\r\n]', '', str(body.incident_type.value))[:200],
+            "severity": re.sub(r'[\r\n]', '', str(body.severity.value))[:200],
+            "client_ip": re.sub(r'[\r\n]', '', request.client.host)[:200] if request.client else "unknown",
         },
     )
     try:
@@ -793,7 +798,7 @@ async def get_wait_times(
         )
         wait = _mock_wait_minutes(name)
         is_ada = _infer_ada_compliance(name, loc.get("notes", ""))
-        location_id = hashlib.md5(name.encode()).hexdigest()[:12]
+        location_id = hashlib.sha256(name.encode()).hexdigest()[:12]
 
         stations.append(
             WaitTimeInfo(

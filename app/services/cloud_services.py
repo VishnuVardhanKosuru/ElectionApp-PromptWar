@@ -114,7 +114,7 @@ def get_secret(
         value = response.payload.data.decode("utf-8").strip()
         logger.info(
             "Secret retrieved from Google Secret Manager.",
-            extra={"secret": secret_name, "project": resolved_project},
+            extra={"project": resolved_project},
         )
         return value
     except ImportError:
@@ -123,13 +123,13 @@ def get_secret(
     except (NotFound, PermissionDenied) as exc:
         logger.warning(
             "Secret Manager access denied or secret not found.",
-            extra={"secret": secret_name, "error": str(exc)},
+            extra={"project": resolved_project, "error": str(exc)},
         )
         return None
     except Exception as exc:  # noqa: BLE001
         logger.warning(
             "Secret Manager retrieval failed.",
-            extra={"secret": secret_name, "error": str(exc)},
+            extra={"project": resolved_project, "error": str(exc)},
         )
         return None
 
