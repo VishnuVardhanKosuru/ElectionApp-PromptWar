@@ -18,6 +18,7 @@ structured HTTP errors with machine-readable codes.
 import hashlib
 import logging
 import random
+import secrets
 import time
 import re
 from datetime import datetime, timezone
@@ -527,8 +528,8 @@ def _mock_wait_minutes(location_name: str) -> int:
     is_peak = (7 <= hour <= 9) or (17 <= hour <= 19)
     base = int(hashlib.sha256(location_name.encode()).hexdigest(), 16) % 30
     return base + (
-        random.randint(15, 30) if is_peak else random.randint(0, 10)
-    )  # noqa: S311
+        (secrets.randbelow(16) + 15) if is_peak else secrets.randbelow(11)
+    )
 
 
 @router.get(
