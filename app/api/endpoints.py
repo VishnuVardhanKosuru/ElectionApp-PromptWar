@@ -509,7 +509,7 @@ def _infer_ada_compliance(location_name: str, notes: str) -> bool:
     if any(kw in combined for kw in ada_keywords):
         return True
     # Fallback: deterministic pseudo-random based on name hash
-    return int(hashlib.md5(location_name.encode()).hexdigest(), 16) % 3 != 0
+    return int(hashlib.sha256(location_name.encode()).hexdigest(), 16) % 3 != 0
 
 
 def _mock_wait_minutes(location_name: str) -> int:
@@ -524,7 +524,7 @@ def _mock_wait_minutes(location_name: str) -> int:
     hour = datetime.now(timezone.utc).hour
     # Peak hours: 7-9 AM and 5-7 PM
     is_peak = (7 <= hour <= 9) or (17 <= hour <= 19)
-    base = int(hashlib.md5(location_name.encode()).hexdigest(), 16) % 30
+    base = int(hashlib.sha256(location_name.encode()).hexdigest(), 16) % 30
     return base + (
         random.randint(15, 30) if is_peak else random.randint(0, 10)
     )  # noqa: S311
