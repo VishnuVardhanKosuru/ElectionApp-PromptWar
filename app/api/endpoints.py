@@ -570,11 +570,14 @@ async def get_polling_locations(
         HTTPException 502: Upstream server error.
         HTTPException 504: Upstream timeout.
     """
+    # Sanitize client IP to avoid log injection via control characters
+    client_ip = str(request.client.host) if (request.client and getattr(request.client, "host", None)) else "unknown"
+    client_ip = client_ip.replace("\n", "").replace("\r", "").replace("\t", "")
     logger.info(
         "get_polling_locations called.",
         extra={
             "accessible_only": accessible_only,
-            "client_ip": request.client.host if request.client else "unknown",
+            "client_ip": client_ip,
         },
     )
     start = time.monotonic()
