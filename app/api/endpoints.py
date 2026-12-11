@@ -19,6 +19,7 @@ import hashlib
 import logging
 import random
 import time
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -690,9 +691,9 @@ async def report_incident(
     logger.info(
         "report_incident called.",
         extra={
-            "incident_type": body.incident_type.value,
-            "severity": body.severity.value,
-            "client_ip": request.client.host if request.client else "unknown",
+            "incident_type": re.sub(r'[\r\n]', '', str(body.incident_type.value))[:200],
+            "severity": re.sub(r'[\r\n]', '', str(body.severity.value))[:200],
+            "client_ip": re.sub(r'[\r\n]', '', request.client.host)[:200] if request.client else "unknown",
         },
     )
     try:
