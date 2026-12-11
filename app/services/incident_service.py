@@ -187,7 +187,7 @@ class IncidentService:
                 "incident_id": incident_id,
                 "incident_type": request.incident_type.value,
                 "severity": request.severity.value,
-                "location": request.location,
+                "location": record["location"],
                 "received_at": received_at,
                 "persisted_to": (
                     "firestore" if saved_to_firestore else "memory"
