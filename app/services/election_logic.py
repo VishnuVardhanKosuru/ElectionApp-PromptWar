@@ -252,7 +252,7 @@ class ElectionService:
         """
         logger.info(
             "Fetching voter info for address.",
-            extra={"election_id": election_id},
+            extra={"election_id": int(election_id) if isinstance(election_id, int) else None},
         )
         raw = await self._client.get_voter_info(address, election_id)
 
