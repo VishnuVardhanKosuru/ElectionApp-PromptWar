@@ -793,7 +793,7 @@ async def get_wait_times(
         )
         wait = _mock_wait_minutes(name)
         is_ada = _infer_ada_compliance(name, loc.get("notes", ""))
-        location_id = hashlib.md5(name.encode()).hexdigest()[:12]
+        location_id = hashlib.sha256(name.encode()).hexdigest()[:12]
 
         stations.append(
             WaitTimeInfo(
